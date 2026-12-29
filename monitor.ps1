@@ -18,6 +18,9 @@ while ($true) {
     Write-Host ""
     
     $cpu = Get-Counter "\Processor(_Total)\% Processor Time" -ErrorAction SilentlyContinue
+    if ($null -eq $cpu -or $null -eq $cpu.CounterSamples) {
+        Write-Host " CPU: Counter unavailable" -ForegroundColor Yellow
+    } else {
     $cpuValue = [math]::Round($cpu.CounterSamples.CookedValue, 1)
     $cpuFilled = [math]::Round($cpuValue / 100 * 30)
     if ($cpuFilled -gt 30) { $cpuFilled = 30 }
@@ -25,6 +28,7 @@ while ($true) {
     $cpuBar = ("█" * $cpuFilled) + ("░" * (30 - $cpuFilled))
     Write-Host " CPU:  $cpuBar  $cpuValue%" -ForegroundColor Green
     
+    }
     $os = Get-CimInstance Win32_OperatingSystem
     $totalRAM = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
     $freeRAM = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
@@ -34,7 +38,7 @@ while ($true) {
     if ($ramFilled -gt 30) { $ramFilled = 30 }
     if ($ramFilled -lt 0) { $ramFilled = 0 }
     $ramBar = ("█" * $ramFilled) + ("░" * (30 - $ramFilled))
-    Write-Host " RAM:  $ramBar  $ramPercent%  ($usedRAM GB / $totalRAM GB)" -ForegroundColor Green
+    Write-Host " RAM:  $ramBar  $ramPercent%  ($usedRAM GiB / $totalRAM GiB)" -ForegroundColor Green
     
     $disk = Get-PSDrive C -ErrorAction SilentlyContinue
     if ($disk) {
@@ -46,14 +50,14 @@ while ($true) {
         if ($diskFilled -gt 30) { $diskFilled = 30 }
         if ($diskFilled -lt 0) { $diskFilled = 0 }
         $diskBar = ("█" * $diskFilled) + ("░" * (30 - $diskFilled))
-        Write-Host " DISK: $diskBar  $diskPercent%  (Free: $freeDisk GB / $totalDisk GB)" -ForegroundColor Green
+        Write-Host " DISK: $diskBar  $diskPercent%  (Free: $freeDisk GiB / $totalDisk GiB)" -ForegroundColor Green
     } else {
         Write-Host " DISK: Unable to read disk data" -ForegroundColor Red
     }
     
     Write-Host ""
     Write-Host ("-" * 50) -ForegroundColor Yellow
-    Write-Host " TOP 5 PROCESSES (by CPU usage)" -ForegroundColor Yellow
+    Write-Host " TOP 5 PROCESSES (total CPU seconds)" -ForegroundColor Yellow
     Write-Host ("-" * 50) -ForegroundColor Yellow
     
     $processes = Get-Process | Where-Object { $_.CPU -gt 0 } | Sort-Object CPU -Descending | Select-Object -First 5
